@@ -17,6 +17,10 @@ services:
 
   finance-service:
     build: ./finance-service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/spendly
+      SPRING_DATASOURCE_USERNAME: spendly
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
     depends_on:
       postgres:
         condition: service_healthy

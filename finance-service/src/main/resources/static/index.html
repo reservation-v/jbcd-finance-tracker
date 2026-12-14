@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Категории · Spendly</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <script src="/js/categories.js" defer></script>
+</head>
+<body>
+<header>
+    <div class="container brand">Spendly</div>
+</header>
+<main class="container">
+    <div class="heading">
+        <h1>Категории</h1>
+        <button id="add-category" class="primary" disabled>Новая категория</button>
+    </div>
+
+    <p id="load-status" role="status">Загружаем категории…</p>
+    <div class="groups" id="groups" hidden>
+        <section>
+            <h2><span class="expense" aria-hidden="true">↗</span>Расходы <small></small></h2>
+            <ul id="expenses"></ul>
+        </section>
+        <section>
+            <h2><span class="income" aria-hidden="true">↙</span>Доходы <small></small></h2>
+            <ul id="incomes"></ul>
+        </section>
+    </div>
+</main>
+
+<dialog aria-labelledby="dialog-title">
+    <form id="category-form">
+        <div class="heading">
+            <h2 id="dialog-title">Новая категория</h2>
+            <button type="button" id="close" aria-label="Закрыть">×</button>
+        </div>
+        <label>Название
+            <input name="name" type="text" placeholder="Например, Спорт" maxlength="50" required autofocus>
+        </label>
+        <fieldset>
+            <legend>Тип операции</legend>
+            <label><input type="radio" name="type" value="EXPENSE" checked> Расход</label>
+            <label><input type="radio" name="type" value="INCOME"> Доход</label>
+        </fieldset>
+        <label>Цвет категории
+            <span class="color-picker">
+                <input type="color" name="color" value="#6649dc">
+                <output id="color-code"></output>
+            </span>
+        </label>
+        <p id="form-error" role="alert"></p>
+        <button class="primary" type="submit">Добавить категорию</button>
+    </form>
+</dialog>
+</body>
+</html>

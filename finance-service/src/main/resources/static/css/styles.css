@@ -1,0 +1,153 @@
+:root {
+    --ink: #1d2338;
+    --purple: #6045d9;
+    --line: #e5e7f0;
+    --muted: #656c82;
+    font: 16px/1.5 Inter, system-ui, sans-serif;
+    color: var(--ink);
+    background: #f5f6fb;
+}
+
+* { box-sizing: border-box; }
+body, h1, h2, ul, fieldset, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:disabled { opacity: .6; cursor: wait; }
+:focus-visible { outline: 3px solid #937dff; outline-offset: 3px; }
+
+.container {
+    width: min(1056px, 92%);
+    margin: 0 auto;
+}
+
+header {
+    background: white;
+    border-bottom: 1px solid var(--line);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 76px;
+    font: 700 27px/1 Quicksand, system-ui, sans-serif;
+    letter-spacing: -1px;
+}
+
+.brand::before {
+    content: "";
+    width: 31px;
+    height: 23px;
+    background: linear-gradient(white, white) 6px 6px / 11px 3px no-repeat, var(--purple);
+    border-radius: 6px;
+    box-shadow: -3px -5px #b8afff;
+    transform: translate(3px, 2px) rotate(-8deg);
+}
+
+.heading, h2, li, .color-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.heading { justify-content: space-between; }
+main > .heading { margin: 46px 0 28px; }
+h1 { font-size: clamp(26px, 4vw, 36px); letter-spacing: -.04em; }
+h2 { font-size: 21px; letter-spacing: -.025em; }
+
+.primary {
+    padding: 13px 20px;
+    border-radius: 12px;
+    background: var(--purple);
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.primary:hover { background: #4e35bc; }
+#add-category::before { content: "+"; margin-right: 9px; font-size: 20px; line-height: 1; }
+
+.groups:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 24px;
+    padding-bottom: 40px;
+}
+
+section, dialog {
+    border: 1px solid var(--line);
+    background: white;
+    border-radius: 20px;
+    box-shadow: 0 3px 8px #1d233805;
+    padding: 0 26px 8px;
+}
+
+section h2 { padding: 22px 0; }
+h2 span { width: 36px; line-height: 36px; text-align: center; border-radius: 12px; }
+.expense { color: #bc414d; background: #ffe9ec; }
+.income { color: #087958; background: #dcf7ee; }
+small { color: var(--muted); font-size: 16px; font-weight: 500; margin-left: auto; }
+
+ul { padding: 0; }
+li {
+    min-height: 62px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+
+li::before {
+    content: "";
+    flex: 0 0 26px;
+    height: 20px;
+    background: radial-gradient(circle at 7px 10px, white 2px, transparent 2.5px), var(--color);
+    clip-path: polygon(0 50%, 32% 0, 100% 0, 100% 100%, 32% 100%);
+    border-radius: 4px;
+    transform: rotate(-12deg);
+    filter: brightness(.97);
+}
+
+code, output { font: 14px "IBM Plex Mono", monospace; color: var(--muted); }
+code { margin-left: auto; flex-shrink: 0; }
+
+dialog {
+    width: min(430px, 92%);
+    padding: 26px;
+    color: var(--ink);
+}
+
+dialog::backdrop { background: #15173066; }
+form { display: grid; gap: 22px; }
+#close { color: var(--muted); font-size: 26px; line-height: 1; }
+label, legend { font-weight: 500; font-size: 15px; }
+input[type=text], .color-picker {
+    width: 100%;
+    margin-top: 7px;
+    border: 1px solid #cbcfe0;
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-size: 16px;
+}
+
+fieldset { border: 0; padding: 0; }
+legend { padding: 0 0 8px; }
+fieldset label { margin-right: 14px; cursor: pointer; }
+input[type=radio] { margin: 0 3px 0 0; accent-color: var(--purple); }
+input[type=color] { padding: 0; width: 50px; border: none; cursor: pointer; background: none; }
+#form-error { color: #ae263c; font-size: 14px; }
+#form-error:empty { display: none; }
+
+@media (max-width: 720px) {
+    .brand { height: 62px; font-size: 24px; }
+    main > .heading { margin: 26px 0 20px; }
+    .groups:not([hidden]) { grid-template-columns: 1fr; gap: 16px; }
+    section, dialog { padding-inline: 18px; }
+    #add-category { padding: 11px 13px; font-size: 14px; }
+    li { min-height: 54px; }
+}
+
+@media (max-width: 390px) {
+    main > .heading { flex-wrap: wrap; }
+}

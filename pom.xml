@@ -23,6 +23,7 @@
     <properties>
         <java.version>25</java.version>
         <kotlin.version>2.3.21</kotlin.version>
+        <flyway.version>11.20.3</flyway.version>
     </properties>
 
     <dependencies>
