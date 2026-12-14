@@ -25,3 +25,26 @@ jobs:
             finance-service/target/*.jar
             analytics-service/target/*.jar
           if-no-files-found: error
+
+  docker:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: spendly-jars
+
+      - name: Start and check both services
+        shell: bash
+        run: |
+          cp .env.dev .env
+          docker compose up -d --build
+          for port in 8080 8081; do
+            echo "Checking port $port"
+            curl -sS --retry 20 --retry-all-errors --retry-delay 1 --max-time 5 \
+              -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:$port/" | grep -Ex '200|404'
+          done
+
+      - if: failure()
+        run: docker compose logs
