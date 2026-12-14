@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>История операций · Spendly</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/history.css">
+    <script src="/js/history.js" defer></script>
+</head>
+<body>
+<header>
+    <div class="container">
+        <div class="brand">Spendly</div>
+        <nav>
+            <a href="/history.html" aria-current="page">История</a>
+            <a href="/">Категории</a>
+        </nav>
+    </div>
+</header>
+<main class="container">
+    <div class="heading">
+        <h1>История операций</h1>
+        <button id="add-transaction" class="primary" disabled>Новая операция</button>
+    </div>
+
+    <section class="history" aria-label="Операции за период">
+        <form id="filters">
+            <label>С <input type="date" name="from" min="0001-01-01" max="9999-12-31"></label>
+            <label>По <input type="date" name="to" min="0001-01-01" max="9999-12-31"></label>
+            <button type="submit">Показать</button>
+            <a href="/history.html">Сбросить</a>
+        </form>
+        <p id="load-status" role="status">Загружаем операции…</p>
+        <table hidden>
+            <thead>
+            <tr>
+                <th>Дата</th>
+                <th>Категория</th>
+                <th>Описание</th>
+                <th class="amount">Сумма</th>
+                <th aria-label="Действия"></th>
+            </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="pagination" hidden>
+            <span id="range"></span>
+            <a id="previous">← Назад</a>
+            <a id="next">Далее →</a>
+        </div>
+    </section>
+</main>
+
+<template id="transaction-row">
+    <tr>
+        <td class="date"></td>
+        <td><span class="tag"></span></td>
+        <td class="description"></td>
+        <td class="amount"></td>
+        <td class="actions">
+            <button class="edit" aria-label="Изменить" title="Изменить">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/>
+                </svg>
+            </button>
+            <button class="delete" aria-label="Удалить" title="Удалить">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/>
+                </svg>
+            </button>
+        </td>
+    </tr>
+</template>
+
+<dialog aria-labelledby="dialog-title">
+    <form id="transaction-form">
+        <div class="heading">
+            <h2 id="dialog-title">Новая операция</h2>
+            <button type="button" id="close" aria-label="Закрыть">×</button>
+        </div>
+        <fieldset>
+            <legend>Тип операции</legend>
+            <label><input type="radio" name="type" value="EXPENSE" checked> Расход</label>
+            <label><input type="radio" name="type" value="INCOME"> Доход</label>
+        </fieldset>
+        <label>Категория
+            <select name="categoryId" required></select>
+        </label>
+        <label>Сумма, ₽
+            <input name="amount" type="text" inputmode="decimal" placeholder="0,00" required autofocus
+                   pattern="[0-9]{1,13}([.,][0-9]{1,2})?" title="До 13 цифр до запятой и до двух после неё">
+        </label>
+        <label>Дата
+            <input type="date" name="transactionDate" min="0001-01-01" max="9999-12-31" required>
+        </label>
+        <label>Описание
+            <input name="description" type="text" maxlength="255" placeholder="Необязательно">
+        </label>
+        <p id="form-error" role="alert"></p>
+        <button class="primary" type="submit">Добавить операцию</button>
+    </form>
+</dialog>
+</body>
+</html>

@@ -5,26 +5,12 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.web.client.TestRestTemplate
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.http.HttpStatus
-import org.testcontainers.containers.PostgreSQLContainer
-import org.testcontainers.junit.jupiter.Container
-import org.testcontainers.junit.jupiter.Testcontainers
 import ru.moseichuck.spendly.finance.dto.CategoryResponse
 import ru.moseichuck.spendly.finance.entity.CategoryType
 
-@Testcontainers
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class FinanceApplicationTest @Autowired constructor(private val client: TestRestTemplate) {
-
-    companion object {
-        @Container
-        @ServiceConnection
-        @JvmField
-        val postgres = PostgreSQLContainer<Nothing>("postgres:18-alpine")
-    }
+class CategoryControllerTest @Autowired constructor(private val client: TestRestTemplate) : BasePostgresTest() {
 
     private val url = "/api/categories"
 

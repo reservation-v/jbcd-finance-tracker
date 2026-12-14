@@ -1,0 +1,94 @@
+.history { margin-bottom: 40px; }
+#filters, #filters label, .pagination:not([hidden]), .tag {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+#filters { gap: 20px; padding: 22px 0; font-size: 15px; flex-wrap: wrap; }
+#filters input { margin-top: 0; padding: 9px; }
+#filters button {
+    background: #efecff;
+    color: var(--purple);
+    padding: 11px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+#filters button:hover { background: #e5e0ff; }
+
+#load-status { padding: 64px 0; text-align: center; color: var(--muted); }
+#load-status strong { display: block; color: var(--ink); margin-bottom: 6px; font-size: 20px; }
+
+table { width: 100%; text-align: left; border-collapse: collapse; }
+th, td { padding: 14px 14px 14px 0; border-top: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; font-size: 14px; }
+td { font-size: 15px; overflow-wrap: anywhere; }
+.date { width: 15%; white-space: nowrap; }
+.tag { font-weight: 500; }
+.description { color: var(--muted); width: 26%; }
+.amount { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.amount { background: none; font-weight: 600; font-size: 16px; }
+.actions { text-align: right; white-space: nowrap; padding-right: 0; width: 100px; }
+.actions button { color: var(--muted); padding: 9px; border-radius: 9px; }
+.actions svg {
+    display: block;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.edit:hover { color: var(--purple); background: #efecff; }
+.delete:hover { color: #bc414d; background: #ffe9ec; }
+
+.pagination {
+    border-top: 1px solid var(--line);
+    padding: 16px 0 10px;
+    color: var(--muted);
+    font-size: 15px;
+}
+#range { margin-right: auto; font-variant-numeric: tabular-nums; }
+#transaction-form { gap: 16px; grid-template-columns: minmax(0, 1fr); }
+
+@media (max-width: 860px) {
+    #filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    #filters label { display: block; }
+    #filters input { margin-top: 4px; font-size: 14px; padding: 8px 4px; }
+    #filters a { text-align: center; }
+    table:not([hidden]), tbody { display: block; }
+    thead { display: none; }
+    tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 4px 10px;
+        padding: 16px 0 10px;
+        border-top: 1px solid var(--line);
+    }
+    td { padding: 0; border: none; }
+    .description { width: auto; grid-column: 1 / -1; font-size: 14px; }
+    .description:empty { display: none; }
+    .amount { grid-column: 2; grid-row: 1; }
+    .date { grid-row: 3; width: auto; color: var(--muted); font-size: 14px; }
+    .actions { grid-row: 3; justify-self: end; }
+    .pagination { font-size: 13px; }
+}
+
+@media (max-width: 420px) {
+    .tag { gap: 6px; }
+    .tag::before { flex-basis: 10px; height: 10px; clip-path: none; border-radius: 50%; }
+    td.amount { font-size: 14px; }
+}
+
+@media (max-width: 370px) {
+    #filters label { grid-column: 1 / -1; display: grid; grid-template-columns: 24px 1fr; }
+    #filters input { margin-top: 0; }
+}
+
+@media (max-width: 390px), (max-height: 700px) {
+    dialog { padding: 16px; }
+    #dialog-title { font-size: 18px; }
+    #transaction-form { gap: 10px; }
+}

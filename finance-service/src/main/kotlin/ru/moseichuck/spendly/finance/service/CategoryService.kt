@@ -19,6 +19,6 @@ class CategoryService(private val repository: CategoryRepository) {
         val category = CategoryEntity(request.name, request.type, request.color)
         return repository.save(category).toResponse()
     }
-
-    private fun CategoryEntity.toResponse() = CategoryResponse(id, name, type, color)
 }
+
+internal fun CategoryEntity.toResponse() = CategoryResponse(id, name, type, color)
