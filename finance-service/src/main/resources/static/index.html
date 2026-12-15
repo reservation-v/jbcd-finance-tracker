@@ -38,7 +38,9 @@
 
         <section class="monthly" aria-label="За выбранный месяц">
             <form id="period">
-                <button type="button" id="previous" aria-label="Предыдущий месяц">‹</button>
+                <button type="button" id="previous" aria-label="Предыдущий месяц">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 L6 8 L10 13"/></svg>
+                </button>
                 <select id="month" aria-label="Месяц">
                     <option>Январь</option>
                     <option>Февраль</option>
@@ -54,7 +56,9 @@
                     <option>Декабрь</option>
                 </select>
                 <input type="number" id="year" aria-label="Год" min="1" max="9999" required>
-                <button type="button" id="next" aria-label="Следующий месяц">›</button>
+                <button type="button" id="next" aria-label="Следующий месяц">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3 L10 8 L6 13"/></svg>
+                </button>
             </form>
             <div class="heading">
                 <h2><span class="income" aria-hidden="true">↙</span>Доходы</h2>

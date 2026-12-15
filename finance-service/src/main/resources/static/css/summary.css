@@ -53,12 +53,21 @@
     margin-bottom: 18px;
 }
 #period button {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    aspect-ratio: 1;
+    padding: 0;
     background: #efecff;
     color: var(--purple);
     border-radius: 10px;
-    width: 38px;
-    font-size: 26px;
-    line-height: 38px;
+}
+#period svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
 }
 #period button:hover { background: #e5e0ff; }
 #period button:disabled { cursor: default; opacity: .4; }
