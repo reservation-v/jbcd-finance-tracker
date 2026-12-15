@@ -89,6 +89,10 @@ async function loadHistory() {
         categories = await list.json();
         showPage(await history.json());
         addButton.disabled = false;
+        if (location.hash === "#new") {
+            window.history.replaceState(null, "", location.pathname + location.search);
+            openForm();
+        }
     } catch {
         document.querySelector("#load-status").textContent =
             "Не удалось загрузить историю. Проверьте даты или обновите страницу.";

@@ -1,0 +1,91 @@
+#load-status { margin-bottom: 20px; }
+#summary { align-items: stretch; }
+#summary section { padding-block: 24px; container-type: inline-size; }
+#summary h2 { font-size: 17px; padding: 0; font-weight: 500; }
+#summary strong { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+#summary a { display: inline-block; margin-top: 20px; font-size: 15px; }
+
+.balance {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    position: relative;
+    overflow: hidden;
+    background: var(--purple);
+    border-color: var(--purple);
+    color: white;
+}
+
+.balance::after {
+    content: "";
+    position: absolute;
+    width: 180px;
+    height: 118px;
+    right: -24px;
+    bottom: -34px;
+    transform: rotate(-15deg);
+    background: linear-gradient(white, white) 22px 24px / 56px 10px no-repeat, #a599fc;
+    box-shadow: -16px -23px #826df0;
+    border-radius: 18px;
+}
+
+#balance {
+    font-size: min(44px, 12cqw, calc(150cqw / var(--length, 1)));
+    letter-spacing: -.045em;
+    margin: 10px 0 auto;
+}
+.balance a { color: white; }
+.monthly .heading {
+    border-top: 1px solid var(--line);
+    padding-block: 16px;
+    flex-wrap: wrap;
+}
+.monthly .heading:last-of-type { border-bottom: 1px solid var(--line); }
+.monthly strong { font-size: 20px; letter-spacing: -.02em; }
+#income { color: #087958; }
+#expenses { color: #bc414d; }
+
+#period {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+#period button {
+    background: #efecff;
+    color: var(--purple);
+    border-radius: 10px;
+    width: 38px;
+    font-size: 26px;
+    line-height: 38px;
+}
+#period button:hover { background: #e5e0ff; }
+#period button:disabled { cursor: default; opacity: .4; }
+#previous { margin-right: auto; }
+#next { margin-left: auto; }
+#month, #year {
+    margin: 0;
+    background: white;
+    color: var(--ink);
+    border: 0;
+    padding: 6px 0;
+    width: auto;
+    font: 600 18px/1.5 Inter, system-ui, sans-serif;
+    cursor: pointer;
+}
+#year { width: 4em; cursor: text; }
+
+@media (max-width: 860px) {
+    #summary { grid-template-columns: 1fr; gap: 16px; }
+    .balance::after { width: 120px; height: 87px; }
+    #balance { margin-bottom: 10px; }
+}
+
+@media (max-width: 390px) {
+    #period { gap: 4px; }
+    #month, #year, .monthly strong { font-size: 16px; }
+    #year { appearance: textfield; width: 3em; }
+    #summary h2 { font-size: 15px; gap: 6px; }
+    #period button { width: 32px; }
+}
