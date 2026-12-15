@@ -36,12 +36,14 @@ nav [aria-current] { box-shadow: inset 0 -3px; }
 .brand {
     display: flex;
     align-items: center;
+    color: var(--ink);
     gap: 12px;
     height: 76px;
     font: 700 27px/1 Quicksand, system-ui, sans-serif;
     letter-spacing: -1px;
 }
 
+.brand:hover { color: var(--purple); text-decoration: none; }
 .brand::before {
     content: "";
     width: 31px;
@@ -128,6 +130,7 @@ dialog {
 
 dialog::backdrop { background: #15173066; }
 form { display: grid; gap: 22px; }
+#transaction-form { gap: 16px; grid-template-columns: minmax(0, 1fr); }
 #close { color: var(--muted); font-size: 26px; line-height: 1; }
 label, legend { font-weight: 500; font-size: 15px; }
 input[type=text], input[type=date], select, .color-picker {
@@ -164,4 +167,10 @@ input[type=color] { padding: 0; width: 50px; border: none; cursor: pointer; back
     .brand { justify-content: center; height: 54px; }
     nav { gap: 8px; }
     nav a { padding-block: 10px; }
+}
+
+@media (max-width: 390px), (max-height: 700px) {
+    #transaction-dialog { padding: 16px; }
+    #transaction-form #dialog-title { font-size: 18px; }
+    #transaction-form { gap: 10px; }
 }

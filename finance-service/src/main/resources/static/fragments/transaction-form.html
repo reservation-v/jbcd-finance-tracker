@@ -1,0 +1,26 @@
+<form id="transaction-form">
+    <div class="heading">
+        <h2 id="dialog-title">Новая операция</h2>
+        <button type="button" id="close" aria-label="Закрыть">×</button>
+    </div>
+    <fieldset>
+        <legend>Тип операции</legend>
+        <label><input type="radio" name="type" value="EXPENSE" checked> Расход</label>
+        <label><input type="radio" name="type" value="INCOME"> Доход</label>
+    </fieldset>
+    <label>Категория
+        <select name="categoryId" required></select>
+    </label>
+    <label>Сумма, ₽
+        <input name="amount" type="text" inputmode="decimal" placeholder="0,00" required autofocus
+               pattern="[0-9]{1,13}([.,][0-9]{1,2})?" title="До 13 цифр до запятой и до двух после неё">
+    </label>
+    <label>Дата
+        <input type="date" name="transactionDate" min="0001-01-01" max="9999-12-31" required>
+    </label>
+    <label>Описание
+        <input name="description" type="text" maxlength="255" placeholder="Необязательно">
+    </label>
+    <p id="form-error" role="alert"></p>
+    <button class="primary" type="submit">Добавить операцию</button>
+</form>

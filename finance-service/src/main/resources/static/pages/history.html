@@ -6,23 +6,24 @@
     <title>История операций · Spendly</title>
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="/css/history.css">
+    <script src="/js/transaction-form.js" defer></script>
     <script src="/js/history.js" defer></script>
 </head>
 <body>
 <header>
     <div class="container">
-        <div class="brand">Spendly</div>
+        <a class="brand" href="/">Spendly</a>
         <nav>
             <a href="/">Статистика</a>
-            <a href="/history.html" aria-current="page">История</a>
-            <a href="/categories.html">Категории</a>
+            <a href="/history" aria-current="page">История</a>
+            <a href="/categories">Категории</a>
         </nav>
     </div>
 </header>
 <main class="container">
     <div class="heading">
         <h1>История операций</h1>
-        <button id="add-transaction" class="primary" disabled>Новая операция</button>
+        <button id="add-transaction" class="primary" type="button" aria-haspopup="dialog">Новая операция</button>
     </div>
 
     <section class="history" aria-label="Операции за период">
@@ -30,7 +31,7 @@
             <label>С <input type="date" name="from" min="0001-01-01" max="9999-12-31"></label>
             <label>По <input type="date" name="to" min="0001-01-01" max="9999-12-31"></label>
             <button type="submit">Показать</button>
-            <a href="/history.html">Сбросить</a>
+            <a href="/history">Сбросить</a>
         </form>
         <p id="load-status" role="status">Загружаем операции…</p>
         <table hidden>
@@ -74,33 +75,6 @@
     </tr>
 </template>
 
-<dialog aria-labelledby="dialog-title">
-    <form id="transaction-form">
-        <div class="heading">
-            <h2 id="dialog-title">Новая операция</h2>
-            <button type="button" id="close" aria-label="Закрыть">×</button>
-        </div>
-        <fieldset>
-            <legend>Тип операции</legend>
-            <label><input type="radio" name="type" value="EXPENSE" checked> Расход</label>
-            <label><input type="radio" name="type" value="INCOME"> Доход</label>
-        </fieldset>
-        <label>Категория
-            <select name="categoryId" required></select>
-        </label>
-        <label>Сумма, ₽
-            <input name="amount" type="text" inputmode="decimal" placeholder="0,00" required autofocus
-                   pattern="[0-9]{1,13}([.,][0-9]{1,2})?" title="До 13 цифр до запятой и до двух после неё">
-        </label>
-        <label>Дата
-            <input type="date" name="transactionDate" min="0001-01-01" max="9999-12-31" required>
-        </label>
-        <label>Описание
-            <input name="description" type="text" maxlength="255" placeholder="Необязательно">
-        </label>
-        <p id="form-error" role="alert"></p>
-        <button class="primary" type="submit">Добавить операцию</button>
-    </form>
-</dialog>
+<dialog id="transaction-dialog" aria-labelledby="dialog-title"></dialog>
 </body>
 </html>

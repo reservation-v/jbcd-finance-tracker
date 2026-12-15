@@ -25,7 +25,7 @@ async function loadSummary() {
     const lastDay = new Date(selected);
     lastDay.setMonth(selected.getMonth() + 1, 0);
     document.querySelector("#month-history").href =
-        `/history.html?from=${period}-01&to=${period}-${lastDay.getDate()}`;
+        `/history?from=${period}-01&to=${period}-${lastDay.getDate()}`;
 
     loadCharts(period);
 
@@ -53,6 +53,7 @@ function changeMonth(offset) {
     loadSummary();
 }
 
+document.querySelector("#add-transaction").addEventListener("click", () => openTransactionForm(loadSummary));
 previous.addEventListener("click", () => changeMonth(-1));
 next.addEventListener("click", () => changeMonth(1));
 document.querySelector("#period").addEventListener("change", () => changeMonth(0));

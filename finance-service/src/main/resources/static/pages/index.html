@@ -9,23 +9,24 @@
     <link rel="stylesheet" href="/css/charts.css">
     <script src="/js/vendor/chart.umd.min.js" defer></script>
     <script src="/js/charts.js" defer></script>
+    <script src="/js/transaction-form.js" defer></script>
     <script src="/js/summary.js" defer></script>
 </head>
 <body>
 <header>
     <div class="container">
-        <div class="brand">Spendly</div>
+        <a class="brand" href="/">Spendly</a>
         <nav>
             <a href="/" aria-current="page">Статистика</a>
-            <a href="/history.html">История</a>
-            <a href="/categories.html">Категории</a>
+            <a href="/history">История</a>
+            <a href="/categories">Категории</a>
         </nav>
     </div>
 </header>
 <main class="container">
     <div class="heading">
         <h1>Статистика</h1>
-        <a class="primary" href="/history.html#new">Новая операция</a>
+        <button id="add-transaction" class="primary" type="button" aria-haspopup="dialog">Новая операция</button>
     </div>
 
     <p id="load-status" role="status">Загружаем сводку…</p>
@@ -33,7 +34,7 @@
         <section class="balance">
             <h2>Баланс за всё время</h2>
             <strong id="balance">—</strong>
-            <a href="/history.html">Вся история →</a>
+            <a href="/history">Вся история →</a>
         </section>
 
         <section class="monthly" aria-label="За выбранный месяц">
@@ -68,7 +69,7 @@
                 <h2><span class="expense" aria-hidden="true">↗</span>Расходы</h2>
                 <strong id="expenses">—</strong>
             </div>
-            <a id="month-history" href="/history.html">Операции за месяц →</a>
+            <a id="month-history" href="/history">Операции за месяц →</a>
         </section>
     </div>
 
@@ -94,5 +95,7 @@
         </section>
     </div>
 </main>
+
+<dialog id="transaction-dialog" aria-labelledby="dialog-title"></dialog>
 </body>
 </html>

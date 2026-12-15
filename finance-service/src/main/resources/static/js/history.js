@@ -1,15 +1,6 @@
-const api = "/api/transactions";
 const query = new URLSearchParams(location.search);
 const filters = document.querySelector("#filters");
-const addButton = document.querySelector("#add-transaction");
-const dialog = document.querySelector("dialog");
-const form = document.querySelector("#transaction-form");
-const fields = form.elements;
-const submitButton = form.querySelector("button[type=submit]");
-const formError = document.querySelector("#form-error");
 const rubles = new Intl.NumberFormat("ru-RU", {style: "currency", currency: "RUB"});
-let categories = [];
-let editingId = null;
 
 filters.elements.from.value = query.get("from") || "";
 filters.elements.to.value = query.get("to") || "";
@@ -39,11 +30,13 @@ function addRow(transaction) {
     value.classList.add(income ? "income" : "expense");
     value.textContent = sum;
 
-    row.querySelector(".edit").addEventListener("click", () => openForm(transaction));
+    row.querySelector(".edit").addEventListener("click", () => {
+        openTransactionForm(() => location.reload(), transaction);
+    });
     row.querySelector(".delete").addEventListener("click", async () => {
         if (!confirm(`Удалить операцию «${category.name}» за ${date} на ${sum}?`)) return;
         try {
-            const response = await fetch(`${api}/${transaction.id}`, {method: "DELETE"});
+            const response = await fetch(`${transactionsApi}/${transaction.id}`, {method: "DELETE"});
             if (!response.ok) throw new Error();
             location.reload();
         } catch {
@@ -84,14 +77,12 @@ function showPage({content, number, size, totalElements, totalPages}) {
 
 async function loadHistory() {
     try {
-        const [history, list] = await Promise.all([fetch(api + "?" + query), fetch("/api/categories")]);
-        if (!history.ok || !list.ok) throw new Error();
-        categories = await list.json();
-        showPage(await history.json());
-        addButton.disabled = false;
+        const response = await fetch(transactionsApi + "?" + query);
+        if (!response.ok) throw new Error();
+        showPage(await response.json());
         if (location.hash === "#new") {
             window.history.replaceState(null, "", location.pathname + location.search);
-            openForm();
+            addTransaction();
         }
     } catch {
         document.querySelector("#load-status").textContent =
@@ -99,72 +90,14 @@ async function loadHistory() {
     }
 }
 
-function showCategories() {
-    const options = categories.filter(category => category.type === fields.type.value)
-        .map(category => new Option(category.name, category.id));
-    fields.categoryId.replaceChildren(...options);
+function addTransaction() {
+    openTransactionForm(({transactionDate}) => {
+        const from = query.get("from");
+        const to = query.get("to");
+        const outsidePeriod = (from && transactionDate < from) || (to && transactionDate > to);
+        location.replace(outsidePeriod ? "/history" : pageUrl(0));
+    });
 }
 
-function openForm(transaction) {
-    editingId = transaction?.id;
-    form.reset();
-    formError.textContent = "";
-    document.querySelector("#dialog-title").textContent = transaction ? "Изменить операцию" : "Новая операция";
-    submitButton.textContent = transaction ? "Сохранить" : "Добавить операцию";
-    fields.type.value = transaction?.category.type || "EXPENSE";
-    showCategories();
-    if (transaction) {
-        fields.categoryId.value = transaction.category.id;
-        fields.amount.value = transaction.amount.toFixed(2).replace(".", ",");
-        fields.transactionDate.value = transaction.transactionDate;
-        fields.description.value = transaction.description || "";
-    } else {
-        const today = new Date();
-        today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
-        fields.transactionDate.valueAsDate = today;
-    }
-    dialog.showModal();
-}
-
-form.querySelector("fieldset").addEventListener("change", showCategories);
-addButton.addEventListener("click", () => openForm());
-document.querySelector("#close").addEventListener("click", () => dialog.close());
-
-form.addEventListener("submit", async event => {
-    event.preventDefault();
-    const amount = Number(fields.amount.value.replace(",", "."));
-    if (amount <= 0) {
-        formError.textContent = "Сумма должна быть больше нуля.";
-        return;
-    }
-    const transaction = {
-        categoryId: Number(fields.categoryId.value),
-        amount,
-        transactionDate: fields.transactionDate.value,
-        description: fields.description.value.trim() || null
-    };
-
-    submitButton.disabled = true;
-    formError.textContent = "";
-    try {
-        const response = await fetch(editingId ? `${api}/${editingId}` : api, {
-            method: editingId ? "PUT" : "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(transaction)
-        });
-        if (!response.ok) throw new Error();
-        if (editingId) {
-            location.reload();
-        } else {
-            const from = query.get("from");
-            const to = query.get("to");
-            const date = transaction.transactionDate;
-            location.replace((from && date < from) || (to && date > to) ? "/history.html" : pageUrl(0));
-        }
-    } catch {
-        formError.textContent = "Не удалось сохранить операцию. Проверьте данные и попробуйте ещё раз.";
-        submitButton.disabled = false;
-    }
-});
-
+document.querySelector("#add-transaction").addEventListener("click", addTransaction);
 loadHistory();
