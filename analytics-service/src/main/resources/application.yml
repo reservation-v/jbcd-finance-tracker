@@ -1,6 +1,10 @@
 spring:
   application:
     name: analytics-service
+  data:
+    redis:
+      connect-timeout: 1s
+      timeout: 1s
 
 server:
   port: 8081
@@ -12,6 +16,9 @@ ui:
   origins: http://localhost:8080,http://127.0.0.1:8080
 
 management:
+  health:
+    redis:
+      enabled: false
   endpoints:
     web:
       exposure:

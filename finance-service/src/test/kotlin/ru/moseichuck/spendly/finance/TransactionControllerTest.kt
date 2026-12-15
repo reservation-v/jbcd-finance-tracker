@@ -10,16 +10,21 @@ import org.springframework.boot.test.web.client.TestRestTemplate
 import org.springframework.http.HttpEntity
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
+import org.springframework.transaction.support.TransactionTemplate
+import ru.moseichuck.spendly.finance.dto.RevisionResponse
 import ru.moseichuck.spendly.finance.dto.TransactionPage
 import ru.moseichuck.spendly.finance.dto.TransactionRequest
 import ru.moseichuck.spendly.finance.dto.TransactionResponse
 import ru.moseichuck.spendly.finance.entity.CategoryType
 import ru.moseichuck.spendly.finance.repository.TransactionRepository
+import ru.moseichuck.spendly.finance.service.TransactionService
 import java.math.BigDecimal
 
 class TransactionControllerTest @Autowired constructor(
     private val client: TestRestTemplate,
-    private val repository: TransactionRepository
+    private val repository: TransactionRepository,
+    private val service: TransactionService,
+    private val transactions: TransactionTemplate
 ) : BasePostgresTest() {
 
     private val url = "/api/transactions"
@@ -30,7 +35,9 @@ class TransactionControllerTest @Autowired constructor(
 
     @Test
     fun createsUpdatesAndDeletesTransaction() {
+        val initial = revision()
         val created = create(request)
+        assertThat(revision()).isEqualTo(initial + 1)
         val path = "$url/${created.id}"
         assertThat(created.category.name).isEqualTo("Продукты")
         assertThat(created.category.type).isEqualTo(CategoryType.EXPENSE)
@@ -41,6 +48,7 @@ class TransactionControllerTest @Autowired constructor(
         val income = TransactionRequest(8, BigDecimal("9999999999999.99"), "2027-01-01")
         val update = client.exchange(path, HttpMethod.PUT, HttpEntity(income), TransactionResponse::class.java)
         assertThat(update.statusCode).isEqualTo(HttpStatus.OK)
+        assertThat(revision()).isEqualTo(initial + 2)
         val updated = requireNotNull(update.body)
         assertThat(updated.id).isEqualTo(created.id)
         assertThat(updated.category.type).isEqualTo(CategoryType.INCOME)
@@ -52,8 +60,21 @@ class TransactionControllerTest @Autowired constructor(
 
         val delete = client.exchange(path, HttpMethod.DELETE, null, String::class.java)
         assertThat(delete.statusCode).isEqualTo(HttpStatus.NO_CONTENT)
+        assertThat(revision()).isEqualTo(initial + 3)
         assertThat(client.getForEntity(path, String::class.java).statusCode).isEqualTo(HttpStatus.NOT_FOUND)
         assertThat(list().totalElements).isZero()
+    }
+
+    @Test
+    fun rollsBackRevisionWithTransaction() {
+        val initial = revision()
+        transactions.executeWithoutResult { status ->
+            service.create(request)
+            assertThat(repository.getRevision()).isEqualTo(initial + 1)
+            status.setRollbackOnly()
+        }
+        assertThat(revision()).isEqualTo(initial)
+        assertThat(repository.count()).isZero()
     }
 
     @Test
@@ -111,6 +132,7 @@ class TransactionControllerTest @Autowired constructor(
 
     @Test
     fun rejectsMissingRecordsAndPreservesOriginalOnInvalidUpdate() {
+        val initial = revision()
         val missing = "$url/99999"
         assertThat(client.exchange(missing, HttpMethod.DELETE, null, String::class.java).statusCode)
             .isEqualTo(HttpStatus.NOT_FOUND)
@@ -128,6 +150,7 @@ class TransactionControllerTest @Autowired constructor(
         assertThat(client.exchange(path, HttpMethod.PUT, HttpEntity(invalid), String::class.java).statusCode)
             .isEqualTo(HttpStatus.BAD_REQUEST)
         assertThat(list().content).containsExactly(created)
+        assertThat(revision()).isEqualTo(initial + 1)
     }
 
     @ParameterizedTest
@@ -139,6 +162,8 @@ class TransactionControllerTest @Autowired constructor(
         assertThat(client.getForEntity("$url?$query", String::class.java).statusCode)
             .isEqualTo(HttpStatus.BAD_REQUEST)
     }
+
+    private fun revision() = client.getForObject("/internal/revision", RevisionResponse::class.java).revision
 
     private fun create(data: TransactionRequest): TransactionResponse {
         val response = client.postForEntity(url, data, TransactionResponse::class.java)

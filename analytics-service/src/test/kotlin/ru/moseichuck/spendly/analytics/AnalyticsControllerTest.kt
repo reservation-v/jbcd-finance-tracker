@@ -1,6 +1,8 @@
 package ru.moseichuck.spendly.analytics
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import io.micrometer.core.instrument.MeterRegistry
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -9,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.client.AutoConfigureMockRestServiceServer
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
@@ -19,6 +23,9 @@ import org.springframework.test.web.client.response.MockRestResponseCreators.wit
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
+import org.testcontainers.containers.GenericContainer
+import org.testcontainers.junit.jupiter.Container
+import org.testcontainers.junit.jupiter.Testcontainers
 import ru.moseichuck.spendly.analytics.dto.Category
 import ru.moseichuck.spendly.analytics.dto.CategoryType
 import ru.moseichuck.spendly.analytics.dto.Transaction
@@ -26,23 +33,34 @@ import ru.moseichuck.spendly.analytics.dto.TransactionPage
 import java.math.BigDecimal
 import java.time.LocalDate
 
+@Testcontainers
 @SpringBootTest(properties = ["finance.base-url=http://finance-service:8080"])
 @AutoConfigureMockMvc
 @AutoConfigureMockRestServiceServer
 class AnalyticsControllerTest @Autowired constructor(
     private val mvc: MockMvc,
     private val finance: MockRestServiceServer,
-    private val mapper: ObjectMapper
+    private val mapper: ObjectMapper,
+    private val redis: StringRedisTemplate,
+    private val metrics: MeterRegistry
 ) {
+
+    companion object {
+        @Container
+        @ServiceConnection(name = "redis")
+        @JvmField
+        val redisContainer = GenericContainer<Nothing>("redis:8.6.0").apply { addExposedPort(6379) }
+    }
 
     private val food = Category(1, "Продукты", CategoryType.EXPENSE, "#23A885")
     private val transport = Category(2, "Транспорт", CategoryType.EXPENSE, "#437CE5")
     private val salary = Category(8, "Зарплата", CategoryType.INCOME, "#23A885")
 
     @AfterEach
-    fun verifyRequests() {
+    fun cleanUp() {
         finance.verify()
         finance.reset()
+        redis.delete(redis.keys("*"))
     }
 
     @Test
@@ -53,6 +71,7 @@ class AnalyticsControllerTest @Autowired constructor(
             transaction(transport, "0.25", "2024-02-10")
         )
         val second = listOf(transaction(food, "0.35", "2024-02-01"))
+        expectRevision()
         expectPage("2024-02-01", "2024-02-29", first, 0, 2)
         expectPage("2024-02-01", "2024-02-29", second, 1, 2)
 
@@ -69,12 +88,16 @@ class AnalyticsControllerTest @Autowired constructor(
     }
 
     @Test
-    fun returnsEmptyListWhenOnlyIncomeExists() {
+    fun cachesEmptyListWhenOnlyIncomeExists() {
+        expectRevision()
         expectPage("2026-07-01", "2026-07-31", listOf(transaction(salary, "150", "2026-07-12")))
+        expectRevision()
 
-        mvc.get("/api/analytics/categories?month=2026-07").andExpect {
-            status { isOk() }
-            content { json("[]") }
+        repeat(2) {
+            mvc.get("/api/analytics/categories?month=2026-07").andExpect {
+                status { isOk() }
+                content { json("[]") }
+            }
         }
     }
 
@@ -88,6 +111,7 @@ class AnalyticsControllerTest @Autowired constructor(
             transaction(salary, "70.50", "2027-01-01"),
             transaction(salary, "90.20", "2026-08-01")
         )
+        expectRevision()
         expectPage("2026-08-01", "2027-01-31", first, 0, 2)
         expectPage("2026-08-01", "2027-01-31", second, 1, 2)
 
@@ -107,6 +131,7 @@ class AnalyticsControllerTest @Autowired constructor(
 
     @Test
     fun returnsSixZeroMonthsForEmptyPeriod() {
+        expectRevision()
         expectPage("2026-01-01", "2026-06-30", emptyList(), totalPages = 0)
 
         mvc.get("/api/analytics/monthly?month=2026-06").andExpect {
@@ -133,6 +158,7 @@ class AnalyticsControllerTest @Autowired constructor(
     @ParameterizedTest
     @ValueSource(strings = ["http://localhost:8080", "http://127.0.0.1:8080"])
     fun allowsRequestsFromSpendly(origin: String) {
+        expectRevision()
         expectPage("2026-12-01", "2026-12-31", emptyList(), totalPages = 0)
 
         mvc.get("/api/analytics/categories?month=2026-12") {
@@ -155,10 +181,83 @@ class AnalyticsControllerTest @Autowired constructor(
 
     @Test
     fun doesNotReturnPartialReportWhenSecondPageFails() {
+        expectRevision()
         expectPage("2026-12-01", "2026-12-31", listOf(transaction(food, "5", "2026-12-31")), 0, 2)
         finance.expect(requestTo(pageUrl("2026-12-01", "2026-12-31", 1))).andRespond(withServerError())
 
         mvc.get("/api/analytics/categories?month=2026-12").andExpect { status { isServiceUnavailable() } }
+        assertThat(redis.hasKey("categories:2026-12:1")).isFalse()
+    }
+
+    @Test
+    fun cachesExpensesForTenMinutesAndChecksRevisionOnEveryRequest() {
+        val hits = metrics.counter("spendly.cache.requests", "result", "hit")
+        val misses = metrics.counter("spendly.cache.requests", "result", "miss")
+        val initialHits = hits.count()
+        val initialMisses = misses.count()
+        expectRevision(7)
+        expectPage("2026-12-01", "2026-12-31", listOf(transaction(food, "25.40", "2026-12-31")))
+        expectRevision(7)
+        finance.expect(requestTo("http://finance-service:8080/internal/revision")).andRespond(withServerError())
+
+        val url = "/api/analytics/categories?month=2026-12"
+        repeat(2) {
+            mvc.get(url).andExpect {
+                status { isOk() }
+                jsonPath("$[0].category.name") { value("Продукты") }
+                jsonPath("$[0].amount") { value(25.40) }
+            }
+        }
+        assertThat(redis.getExpire("categories:2026-12:7")).isBetween(590L, 600L)
+        mvc.get(url).andExpect { status { isServiceUnavailable() } }
+        assertThat(hits.count()).isEqualTo(initialHits + 1)
+        assertThat(misses.count()).isEqualTo(initialMisses + 1)
+    }
+
+    @Test
+    fun refreshesMonthlyTotalsAfterMovingAndDeletingAnExpense() {
+        val expense = transaction(food, "125", "2026-12-31")
+        val moved = expense.copy(transactionDate = LocalDate.of(2027, 1, 1))
+        expectRevision(1)
+        expectPage("2026-08-01", "2027-01-31", listOf(expense))
+        expectRevision(1)
+        expectRevision(2)
+        expectPage("2026-08-01", "2027-01-31", listOf(moved))
+        expectRevision(2)
+        expectRevision(3)
+        expectPage("2026-08-01", "2027-01-31", emptyList(), totalPages = 0)
+
+        repeat(2) { checkMonthlyExpenses(december = 125, january = 0) }
+        repeat(2) { checkMonthlyExpenses(december = 0, january = 125) }
+        checkMonthlyExpenses(december = 0, january = 0)
+    }
+
+    @Test
+    fun replacesUnreadableCachedReport() {
+        val key = "categories:2026-12:1"
+        redis.opsForValue().set(key, "invalid json")
+        expectRevision()
+        expectPage("2026-12-01", "2026-12-31", emptyList(), totalPages = 0)
+
+        mvc.get("/api/analytics/categories?month=2026-12").andExpect {
+            status { isOk() }
+            content { json("[]") }
+        }
+        assertThat(redis.opsForValue().get(key)).isEqualTo("[]")
+    }
+
+    private fun checkMonthlyExpenses(december: Int, january: Int) {
+        mvc.get("/api/analytics/monthly?month=2027-01").andExpect {
+            status { isOk() }
+            jsonPath("$[4].expenses") { value(december) }
+            jsonPath("$[5].expenses") { value(january) }
+        }
+    }
+
+    private fun expectRevision(revision: Long = 1) {
+        finance.expect(requestTo("http://finance-service:8080/internal/revision"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withSuccess("""{"revision":$revision}""", MediaType.APPLICATION_JSON))
     }
 
     private fun transaction(category: Category, amount: String, date: String) =

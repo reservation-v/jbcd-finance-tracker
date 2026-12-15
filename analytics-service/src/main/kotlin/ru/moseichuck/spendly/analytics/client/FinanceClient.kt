@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 import org.springframework.web.server.ResponseStatusException
+import ru.moseichuck.spendly.analytics.dto.RevisionResponse
 import ru.moseichuck.spendly.analytics.dto.Transaction
 import ru.moseichuck.spendly.analytics.dto.TransactionPage
 import java.time.LocalDate
@@ -15,23 +16,22 @@ class FinanceClient(builder: RestClient.Builder, @Value("\${finance.base-url}") 
 
     private val client = builder.baseUrl(baseUrl).build()
 
+    fun getRevision(): Long = get("/internal/revision", RevisionResponse::class.java).revision
+
     fun getTransactions(from: LocalDate, to: LocalDate): List<Transaction> {
         val transactions = mutableListOf<Transaction>()
         var page = 0
         do {
-            val result = getPage(from, to, page)
+            val result = get("/api/transactions?from=$from&to=$to&page=$page&size=100", TransactionPage::class.java)
             transactions.addAll(result.content)
             page++
         } while (page < result.totalPages)
         return transactions
     }
 
-    private fun getPage(from: LocalDate, to: LocalDate, page: Int): TransactionPage {
+    private fun <T : Any> get(path: String, type: Class<T>): T {
         try {
-            return client.get()
-                .uri("/api/transactions?from={from}&to={to}&page={page}&size=100", from, to, page)
-                .retrieve()
-                .body(TransactionPage::class.java)
+            return client.get().uri(path).retrieve().body(type)
                 ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
         } catch (exception: RestClientException) {
             throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "finance-service is unavailable", exception)

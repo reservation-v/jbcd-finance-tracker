@@ -15,6 +15,9 @@ services:
       timeout: 3s
       retries: 20
 
+  redis:
+    image: redis:8.6.0
+
   finance-service:
     build: ./finance-service
     environment:
@@ -35,6 +38,7 @@ services:
     build: ./analytics-service
     environment:
       FINANCE_BASE_URL: http://finance-service:8080
+      SPRING_DATA_REDIS_HOST: redis
     ports:
       - "127.0.0.1:8081:8081"
     healthcheck:

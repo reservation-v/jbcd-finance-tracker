@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.server.ResponseStatusException
+import ru.moseichuck.spendly.finance.dto.RevisionResponse
 import ru.moseichuck.spendly.finance.dto.TransactionPage
 import ru.moseichuck.spendly.finance.dto.TransactionRequest
 import ru.moseichuck.spendly.finance.dto.TransactionResponse
@@ -21,6 +22,9 @@ class TransactionService(
     private val repository: TransactionRepository,
     private val categories: CategoryRepository
 ) {
+
+    @Transactional(readOnly = true)
+    fun getRevision() = RevisionResponse(repository.getRevision())
 
     @Transactional(readOnly = true)
     fun getAll(from: String, to: String, page: Int, size: Int): TransactionPage {
@@ -44,7 +48,9 @@ class TransactionService(
         val transaction = TransactionEntity(
             findCategory(request.categoryId), request.amount, parseDate(request.transactionDate), request.description
         )
-        return repository.save(transaction).toResponse()
+        val saved = repository.save(transaction)
+        repository.incrementRevision()
+        return saved.toResponse()
     }
 
     @Transactional
@@ -54,12 +60,14 @@ class TransactionService(
         transaction.amount = request.amount
         transaction.transactionDate = parseDate(request.transactionDate)
         transaction.description = request.description
+        repository.incrementRevision()
         return transaction.toResponse()
     }
 
     @Transactional
     fun delete(id: Long) {
         repository.delete(findTransaction(id))
+        repository.incrementRevision()
     }
 
     private fun parseDate(value: String): LocalDate {
