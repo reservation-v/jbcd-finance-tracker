@@ -1,0 +1,88 @@
+{
+  "uid": "spendly",
+  "title": "Spendly",
+  "schemaVersion": 42,
+  "refresh": "10s",
+  "time": { "from": "now-5m", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Доступность сервисов",
+      "description": "Результат последнего запроса Prometheus к каждому сервису.",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up",
+          "legendFormat": "{{job}}",
+          "instant": true
+        }
+      ],
+      "options": { "colorMode": "background", "graphMode": "none" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "Недоступен", "color": "red" },
+                "1": { "text": "Доступен", "color": "green" }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Ошибки HTTP с момента запуска",
+      "description": "Количество ответов со статусами 4xx и 5xx с момента запуска каждого сервиса.",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 5 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (job) (http_server_requests_seconds_count{status=~\"[45]..\"}) or on (job) (0 * (up == 1))",
+          "legendFormat": "{{job}}",
+          "instant": true
+        }
+      ],
+      "options": { "graphMode": "none", "textMode": "value_and_name" },
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "orange", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Среднее время ответа HTTP за минуту",
+      "description": "Учитываются запросы к приложению и проверки состояния. Запросы Prometheus исключены.",
+      "gridPos": { "x": 0, "y": 5, "w": 24, "h": 9 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1000 * sum by (job) (rate(http_server_requests_seconds_sum{uri!=\"/actuator/prometheus\"}[1m])) / (sum by (job) (rate(http_server_requests_seconds_count{uri!=\"/actuator/prometheus\"}[1m])) > 0)",
+          "legendFormat": "{{job}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "ms", "min": 0 }
+      },
+      "options": {
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] }
+      }
+    }
+  ]
+}

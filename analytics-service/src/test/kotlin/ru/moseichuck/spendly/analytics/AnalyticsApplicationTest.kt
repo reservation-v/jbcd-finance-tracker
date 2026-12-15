@@ -1,14 +1,22 @@
 package ru.moseichuck.spendly.analytics
 
-import org.junit.jupiter.api.Assertions.assertTrue
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.boot.test.web.server.LocalServerPort
+import org.springframework.boot.test.web.client.TestRestTemplate
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-class AnalyticsApplicationTest {
+@AutoConfigureObservability
+class AnalyticsApplicationTest @Autowired constructor(private val client: TestRestTemplate) {
+
     @Test
-    fun startsHttpServer(@LocalServerPort port: Int) {
-        assertTrue(port > 0)
+    fun exposesHealthAndPrometheusMetrics() {
+        val health = client.getForObject("/actuator/health", String::class.java)
+        assertThat(health).contains("\"status\":\"UP\"")
+
+        val metrics = client.getForObject("/actuator/prometheus", String::class.java)
+        assertThat(metrics).contains("http_server_requests_seconds_count", "http_server_requests_seconds_sum")
     }
 }
