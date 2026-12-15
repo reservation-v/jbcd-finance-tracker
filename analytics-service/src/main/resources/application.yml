@@ -1,6 +1,13 @@
 spring:
   application:
     name: analytics-service
+  http:
+    client:
+      connect-timeout: 1s
+      read-timeout: 1s
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: true
   data:
     redis:
       connect-timeout: 1s

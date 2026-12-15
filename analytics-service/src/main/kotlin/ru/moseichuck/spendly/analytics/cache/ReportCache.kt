@@ -23,9 +23,12 @@ class ReportCache(
             val json = redis.opsForValue().get(key)
             if (json != null) {
                 val type = mapper.typeFactory.constructCollectionType(List::class.java, itemType)
-                val report = mapper.readValue<List<T>>(json, type)
-                hits.increment()
-                return report
+                val report = mapper.readValue<List<T>?>(json, type)
+                if (report != null) {
+                    hits.increment()
+                    return report
+                }
+                errors.increment()
             }
         } catch (_: DataAccessException) {
             errors.increment()

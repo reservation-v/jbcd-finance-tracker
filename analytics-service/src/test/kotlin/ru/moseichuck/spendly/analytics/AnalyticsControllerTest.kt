@@ -1,6 +1,7 @@
 package ru.moseichuck.spendly.analytics
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import io.github.resilience4j.circuitbreaker.CircuitBreaker
 import io.micrometer.core.instrument.MeterRegistry
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -16,6 +17,7 @@ import org.springframework.data.redis.core.StringRedisTemplate
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
+import org.springframework.test.web.client.ExpectedCount.times
 import org.springframework.test.web.client.MockRestServiceServer
 import org.springframework.test.web.client.match.MockRestRequestMatchers.method
 import org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo
@@ -42,6 +44,7 @@ class AnalyticsControllerTest @Autowired constructor(
     private val finance: MockRestServiceServer,
     private val mapper: ObjectMapper,
     private val redis: StringRedisTemplate,
+    private val circuitBreaker: CircuitBreaker,
     private val metrics: MeterRegistry
 ) {
 
@@ -58,13 +61,14 @@ class AnalyticsControllerTest @Autowired constructor(
 
     @AfterEach
     fun cleanUp() {
+        circuitBreaker.reset()
         finance.verify()
         finance.reset()
         redis.delete(redis.keys("*"))
     }
 
     @Test
-    fun groupsExpensesAcrossPagesAndExcludesIncome() {
+    fun groupsExpensesAcrossPagesAndRetriesOnlyTheFailedPage() {
         val first = listOf(
             transaction(food, "0.10", "2024-02-29"),
             transaction(salary, "500.00", "2024-02-20"),
@@ -73,6 +77,7 @@ class AnalyticsControllerTest @Autowired constructor(
         val second = listOf(transaction(food, "0.35", "2024-02-01"))
         expectRevision()
         expectPage("2024-02-01", "2024-02-29", first, 0, 2)
+        finance.expect(requestTo(pageUrl("2024-02-01", "2024-02-29", 1))).andRespond(withServerError())
         expectPage("2024-02-01", "2024-02-29", second, 1, 2)
 
         mvc.get("/api/analytics/categories?month=2024-02").andExpect {
@@ -183,7 +188,7 @@ class AnalyticsControllerTest @Autowired constructor(
     fun doesNotReturnPartialReportWhenSecondPageFails() {
         expectRevision()
         expectPage("2026-12-01", "2026-12-31", listOf(transaction(food, "5", "2026-12-31")), 0, 2)
-        finance.expect(requestTo(pageUrl("2026-12-01", "2026-12-31", 1))).andRespond(withServerError())
+        finance.expect(times(3), requestTo(pageUrl("2026-12-01", "2026-12-31", 1))).andRespond(withServerError())
 
         mvc.get("/api/analytics/categories?month=2026-12").andExpect { status { isServiceUnavailable() } }
         assertThat(redis.hasKey("categories:2026-12:1")).isFalse()
@@ -198,7 +203,7 @@ class AnalyticsControllerTest @Autowired constructor(
         expectRevision(7)
         expectPage("2026-12-01", "2026-12-31", listOf(transaction(food, "25.40", "2026-12-31")))
         expectRevision(7)
-        finance.expect(requestTo("http://finance-service:8080/internal/revision")).andRespond(withServerError())
+        finance.expect(times(3), requestTo("http://finance-service:8080/internal/revision")).andRespond(withServerError())
 
         val url = "/api/analytics/categories?month=2026-12"
         repeat(2) {
@@ -232,10 +237,11 @@ class AnalyticsControllerTest @Autowired constructor(
         checkMonthlyExpenses(december = 0, january = 0)
     }
 
-    @Test
-    fun replacesUnreadableCachedReport() {
+    @ParameterizedTest
+    @ValueSource(strings = ["invalid json", "null"])
+    fun replacesUnreadableCachedReport(value: String) {
         val key = "categories:2026-12:1"
-        redis.opsForValue().set(key, "invalid json")
+        redis.opsForValue().set(key, value)
         expectRevision()
         expectPage("2026-12-01", "2026-12-31", emptyList(), totalPages = 0)
 

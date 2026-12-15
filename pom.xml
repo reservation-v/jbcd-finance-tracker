@@ -24,6 +24,7 @@
         <java.version>25</java.version>
         <kotlin.version>2.3.21</kotlin.version>
         <flyway.version>11.20.3</flyway.version>
+        <resilience4j.version>2.3.0</resilience4j.version>
     </properties>
 
     <dependencies>

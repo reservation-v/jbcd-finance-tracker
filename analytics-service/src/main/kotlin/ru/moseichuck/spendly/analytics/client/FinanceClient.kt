@@ -1,5 +1,8 @@
 package ru.moseichuck.spendly.analytics.client
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException
+import io.github.resilience4j.circuitbreaker.CircuitBreaker
+import io.github.resilience4j.retry.Retry
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Component
@@ -12,7 +15,12 @@ import ru.moseichuck.spendly.analytics.dto.TransactionPage
 import java.time.LocalDate
 
 @Component
-class FinanceClient(builder: RestClient.Builder, @Value("\${finance.base-url}") baseUrl: String) {
+class FinanceClient(
+    builder: RestClient.Builder,
+    @Value("\${finance.base-url}") baseUrl: String,
+    private val retry: Retry,
+    private val circuitBreaker: CircuitBreaker
+) {
 
     private val client = builder.baseUrl(baseUrl).build()
 
@@ -31,8 +39,14 @@ class FinanceClient(builder: RestClient.Builder, @Value("\${finance.base-url}") 
 
     private fun <T : Any> get(path: String, type: Class<T>): T {
         try {
-            return client.get().uri(path).retrieve().body(type)
-                ?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE)
+            return circuitBreaker.executeSupplier {
+                retry.executeSupplier {
+                    client.get().uri(path).retrieve().body(type)
+                        ?: throw RestClientException("Empty response from finance-service")
+                }
+            }
+        } catch (exception: CallNotPermittedException) {
+            throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "finance-service circuit is open", exception)
         } catch (exception: RestClientException) {
             throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "finance-service is unavailable", exception)
         }
