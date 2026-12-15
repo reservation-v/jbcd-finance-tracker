@@ -41,7 +41,7 @@ jobs:
           cp .env.dev .env
           docker compose up -d --build --wait
           curl -fsS http://127.0.0.1:8080/api/categories | grep -q '"EXPENSE"'
-          curl -fsS http://127.0.0.1:8081/actuator/health | grep -q '"UP"'
+          curl -fsS 'http://127.0.0.1:8081/api/analytics/monthly?month=2026-12' | grep -q '"2026-12"'
 
       - if: failure()
         run: docker compose logs

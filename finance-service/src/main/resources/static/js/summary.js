@@ -27,6 +27,8 @@ async function loadSummary() {
     document.querySelector("#month-history").href =
         `/history.html?from=${period}-01&to=${period}-${lastDay.getDate()}`;
 
+    loadCharts(period);
+
     try {
         const response = await fetch("/api/summary?month=" + period);
         if (!response.ok) throw new Error();

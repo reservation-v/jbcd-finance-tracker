@@ -33,6 +33,8 @@ services:
 
   analytics-service:
     build: ./analytics-service
+    environment:
+      FINANCE_BASE_URL: http://finance-service:8080
     ports:
       - "127.0.0.1:8081:8081"
     healthcheck:

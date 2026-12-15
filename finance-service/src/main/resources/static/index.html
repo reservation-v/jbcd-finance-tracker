@@ -6,6 +6,9 @@
     <title>Статистика · Spendly</title>
     <link rel="stylesheet" href="/css/styles.css">
     <link rel="stylesheet" href="/css/summary.css">
+    <link rel="stylesheet" href="/css/charts.css">
+    <script src="/js/vendor/chart.umd.min.js" defer></script>
+    <script src="/js/charts.js" defer></script>
     <script src="/js/summary.js" defer></script>
 </head>
 <body>
@@ -62,6 +65,28 @@
                 <strong id="expenses">—</strong>
             </div>
             <a id="month-history" href="/history.html">Операции за месяц →</a>
+        </section>
+    </div>
+
+    <div class="groups" id="charts">
+        <section id="categories">
+            <h2>Расходы по категориям</h2>
+            <p class="period"></p>
+            <p role="status">Загружаем расходы…</p>
+            <div class="breakdown" hidden>
+                <div class="pie">
+                    <canvas role="img" aria-label="Доли расходов по категориям"></canvas>
+                </div>
+                <ul aria-label="Расходы за месяц"></ul>
+            </div>
+        </section>
+        <section id="monthly">
+            <h2>Доходы и расходы</h2>
+            <p class="period"></p>
+            <p role="status">Загружаем операции…</p>
+            <div class="bars" hidden>
+                <canvas role="img" aria-label="Доходы и расходы за шесть месяцев"></canvas>
+            </div>
         </section>
     </div>
 </main>
