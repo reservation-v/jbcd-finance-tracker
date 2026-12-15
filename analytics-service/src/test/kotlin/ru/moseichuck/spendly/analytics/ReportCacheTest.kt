@@ -34,6 +34,8 @@ class ReportCacheTest {
 
         assertThat(result).isEqualTo(report)
         assertThat(metrics.counter("spendly.cache.errors").count()).isEqualTo(1.0)
+        assertThat(metrics.get("spendly.report.duration").tag("source", "calculation").timer().count()).isEqualTo(1)
+        assertThat(metrics.get("spendly.report.duration").tag("source", "cache").timer().count()).isZero()
     }
 
     @Test

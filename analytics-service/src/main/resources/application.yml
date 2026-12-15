@@ -23,6 +23,12 @@ ui:
   origins: http://localhost:8080,http://127.0.0.1:8080
 
 management:
+  metrics:
+    distribution:
+      expiry:
+        http.server.requests: 10s
+      buffer-length:
+        http.server.requests: 2
   health:
     redis:
       enabled: false

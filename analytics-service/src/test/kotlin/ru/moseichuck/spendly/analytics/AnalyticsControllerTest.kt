@@ -195,11 +195,32 @@ class AnalyticsControllerTest @Autowired constructor(
     }
 
     @Test
+    fun tracksRetriesAndRejectedCallsWhenFinanceIsUnavailable() {
+        val retries = metrics.get("spendly.finance.retries").counter()
+        val rejected = metrics.get("spendly.finance.rejected").counter()
+        val state = metrics.get("spendly.finance.circuit.state").gauge()
+        val initialRetries = retries.count()
+        val initialRejected = rejected.count()
+        finance.expect(times(12), requestTo("http://finance-service:8080/internal/revision")).andRespond(withServerError())
+
+        repeat(5) {
+            mvc.get("/api/analytics/monthly?month=2026-12").andExpect { status { isServiceUnavailable() } }
+        }
+
+        assertThat(retries.count() - initialRetries).isEqualTo(8.0)
+        assertThat(rejected.count() - initialRejected).isEqualTo(1.0)
+        assertThat(state.value()).isEqualTo(1.0)
+        circuitBreaker.transitionToHalfOpenState()
+        assertThat(state.value()).isEqualTo(2.0)
+    }
+
+    @Test
     fun cachesExpensesForTenMinutesAndChecksRevisionOnEveryRequest() {
-        val hits = metrics.counter("spendly.cache.requests", "result", "hit")
-        val misses = metrics.counter("spendly.cache.requests", "result", "miss")
-        val initialHits = hits.count()
-        val initialMisses = misses.count()
+        assertThat(metrics.get("spendly.redis.up").gauge().value()).isEqualTo(1.0)
+        val cached = metrics.get("spendly.report.duration").tag("source", "cache").timer()
+        val calculated = metrics.get("spendly.report.duration").tag("source", "calculation").timer()
+        val initialCached = cached.count()
+        val initialCalculated = calculated.count()
         expectRevision(7)
         expectPage("2026-12-01", "2026-12-31", listOf(transaction(food, "25.40", "2026-12-31")))
         expectRevision(7)
@@ -215,8 +236,8 @@ class AnalyticsControllerTest @Autowired constructor(
         }
         assertThat(redis.getExpire("categories:2026-12:7")).isBetween(590L, 600L)
         mvc.get(url).andExpect { status { isServiceUnavailable() } }
-        assertThat(hits.count()).isEqualTo(initialHits + 1)
-        assertThat(misses.count()).isEqualTo(initialMisses + 1)
+        assertThat(cached.count()).isEqualTo(initialCached + 1)
+        assertThat(calculated.count()).isEqualTo(initialCalculated + 1)
     }
 
     @Test
@@ -270,7 +291,7 @@ class AnalyticsControllerTest @Autowired constructor(
         Transaction(category, BigDecimal(amount), LocalDate.parse(date))
 
     private fun pageUrl(from: String, to: String, number: Int) =
-        "http://finance-service:8080/api/transactions?from=$from&to=$to&page=$number&size=100"
+        "http://finance-service:8080/internal/transactions?from=$from&to=$to&page=$number&size=100"
 
     private fun expectPage(
         from: String, to: String, entries: List<Transaction>, number: Int = 0, totalPages: Int = 1

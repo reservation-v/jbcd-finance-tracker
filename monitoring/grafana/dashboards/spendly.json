@@ -3,24 +3,48 @@
   "title": "Spendly",
   "schemaVersion": 42,
   "refresh": "10s",
-  "time": { "from": "now-5m", "to": "now" },
+  "time": { "from": "now-15m", "to": "now" },
   "panels": [
     {
       "id": 1,
       "type": "stat",
-      "title": "Доступность сервисов",
-      "description": "Результат последнего запроса Prometheus к каждому сервису.",
-      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 5 },
+      "title": "Доступность",
+      "description": "Prometheus опрашивает сервисы каждые 10 секунд. Финансовый сервис проверяет PostgreSQL через SELECT 1, аналитика проверяет Redis через PING. Если сервис недоступен, состояние его хранилища неизвестно.",
+      "gridPos": { "x": 0, "y": 0, "w": 24, "h": 3 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
           "refId": "A",
-          "expr": "up",
-          "legendFormat": "{{job}}",
+          "expr": "up{job=\"finance-service\"} or on () vector(-1)",
+          "legendFormat": "finance-service",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "up{job=\"analytics-service\"} or on () vector(-1)",
+          "legendFormat": "analytics-service",
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "spendly_postgres_up and on (job) (up == 1) or on () vector(-1)",
+          "legendFormat": "PostgreSQL",
+          "instant": true
+        },
+        {
+          "refId": "D",
+          "expr": "spendly_redis_up and on (job) (up == 1) or on () vector(-1)",
+          "legendFormat": "Redis",
           "instant": true
         }
       ],
-      "options": { "colorMode": "background", "graphMode": "none" },
+      "options": {
+        "graphMode": "none",
+        "textMode": "value_and_name",
+        "orientation": "vertical",
+        "justifyMode": "center",
+        "colorMode": "background"
+      },
       "fieldConfig": {
         "defaults": {
           "mappings": [
@@ -28,7 +52,8 @@
               "type": "value",
               "options": {
                 "0": { "text": "Недоступен", "color": "red" },
-                "1": { "text": "Доступен", "color": "green" }
+                "1": { "text": "Доступен", "color": "green" },
+                "-1": { "text": "Нет данных", "color": "#616978" }
               }
             }
           ]
@@ -37,83 +62,241 @@
     },
     {
       "id": 2,
-      "type": "stat",
-      "title": "Ошибки HTTP с момента запуска",
-      "description": "Количество ответов со статусами 4xx и 5xx с момента запуска каждого сервиса.",
-      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 5 },
+      "type": "table",
+      "title": "Запросы к API за выбранный период",
+      "description": "Время обработки на сервере по маршрутам /api/. Исключены OPTIONS, проверки состояния и запросы между сервисами. При нескольких запросах за 10 секунд пик берётся из скользящего окна Micrometer.",
+      "gridPos": { "x": 0, "y": 3, "w": 24, "h": 10 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (job) (http_server_requests_seconds_count{status=~\"[45]..\"}) or on (job) (0 * (up == 1))",
-          "legendFormat": "{{job}}",
+          "expr": "sum by (job, method, uri) (sum_over_time(spendly:api_requests:delta10s[$__range])) > 0",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "1000 * sum by (job, method, uri) (sum_over_time(spendly:api_seconds:delta10s[$__range])) / (sum by (job, method, uri) (sum_over_time(spendly:api_requests:delta10s[$__range])) > 0)",
+          "format": "table",
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "1000 * max by (job, method, uri) (max_over_time(spendly:api_seconds:max10s[$__range]))",
+          "format": "table",
           "instant": true
         }
       ],
-      "options": { "graphMode": "none", "textMode": "value_and_name" },
-      "fieldConfig": {
-        "defaults": {
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              { "color": "green", "value": null },
-              { "color": "orange", "value": 1 }
-            ]
+      "transformations": [
+        { "id": "merge", "options": {  } },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true },
+            "indexByName": { "job": 0, "method": 1, "uri": 2, "Value #A": 3, "Value #B": 4, "Value #C": 5 },
+            "renameByName": {
+              "job": "Сервис",
+              "method": "Метод",
+              "uri": "Маршрут",
+              "Value #A": "Запросов",
+              "Value #B": "Среднее",
+              "Value #C": "Максимум"
+            }
           }
         }
+      ],
+      "fieldConfig": {
+        "defaults": { "noValue": "Нет запросов за выбранный период", "decimals": 0 },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Метод" },
+            "properties": [{ "id": "custom.width", "value": 105 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Сервис" },
+            "properties": [{ "id": "custom.width", "value": 200 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Маршрут" },
+            "properties": [{ "id": "custom.width", "value": 270 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Среднее" },
+            "properties": [{ "id": "unit", "value": "ms" }, { "id": "decimals", "value": 2 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Максимум" },
+            "properties": [{ "id": "unit", "value": "ms" }, { "id": "decimals", "value": 2 }]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [{ "displayName": "Среднее", "desc": true }]
       }
     },
     {
       "id": 3,
-      "type": "timeseries",
-      "title": "Среднее время ответа HTTP за минуту",
-      "description": "Учитываются запросы к приложению и проверки состояния. Запросы Prometheus исключены.",
-      "gridPos": { "x": 0, "y": 5, "w": 24, "h": 9 },
+      "type": "table",
+      "title": "Ошибки HTTP за выбранный период",
+      "description": "Коды HTTP 4xx и 5xx с группировкой по сервису, методу и маршруту.",
+      "gridPos": { "x": 0, "y": 13, "w": 24, "h": 7 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
           "refId": "A",
-          "expr": "1000 * sum by (job) (rate(http_server_requests_seconds_sum{uri!=\"/actuator/prometheus\"}[1m])) / (sum by (job) (rate(http_server_requests_seconds_count{uri!=\"/actuator/prometheus\"}[1m])) > 0)",
-          "legendFormat": "{{job}}"
+          "expr": "sum by (job, method, uri, status) (sum_over_time(spendly:api_requests:delta10s{status=~\"[45]..\"}[$__range])) > 0",
+          "format": "table",
+          "instant": true
+        }
+      ],
+      "transformations": [
+        {
+          "id": "convertFieldType",
+          "options": { "conversions": [{ "targetField": "status", "destinationType": "number" }] }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": { "Time": true },
+            "indexByName": { "job": 0, "method": 1, "uri": 2, "status": 3, "Value": 4 },
+            "renameByName": { "job": "Сервис", "method": "Метод", "uri": "Маршрут", "status": "Код HTTP", "Value": "Ошибок" }
+          }
         }
       ],
       "fieldConfig": {
-        "defaults": { "unit": "ms", "min": 0 }
+        "defaults": { "noValue": "Нет ошибок за выбранный период", "decimals": 0 },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Метод" },
+            "properties": [{ "id": "custom.width", "value": 105 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Сервис" },
+            "properties": [{ "id": "custom.width", "value": 200 }]
+          },
+          {
+            "matcher": { "id": "byName", "options": "Код HTTP" },
+            "properties": [
+              { "id": "custom.cellOptions", "value": { "type": "color-text" } },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [{ "value": null, "color": "orange" }, { "value": 500, "color": "red" }]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["lastNotNull"] }
+        "showHeader": true,
+        "cellHeight": "sm",
+        "sortBy": [{ "displayName": "Ошибок", "desc": true }]
       }
     },
     {
       "id": 4,
       "type": "stat",
-      "title": "Кеш отчётов с момента запуска",
-      "description": "При попадании аналитика возвращает сохранённый отчёт. При промахе она читает операции. Ошибки чтения и записи кеша учитываются отдельно.",
-      "gridPos": { "x": 0, "y": 14, "w": 24, "h": 5 },
+      "title": "Кеш отчётов",
+      "description": "Доля готовых отчётов из кеша и среднее время получения за выбранный период. Чтение включает разбор JSON. Расчёт включает запросы операций, в том числе при сбое Redis. Время проверки версии и записи в кеш исключено.",
+      "gridPos": { "x": 0, "y": 20, "w": 12, "h": 4 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
           "refId": "A",
-          "expr": "spendly_cache_requests_total{result=\"hit\"}",
-          "legendFormat": "Попадания",
+          "expr": "100 * sum(sum_over_time(spendly:reports:delta10s{source=\"cache\"}[$__range])) / (sum(sum_over_time(spendly:reports:delta10s[$__range])) > 0) or on () vector(-1)",
+          "legendFormat": "Из кеша",
           "instant": true
         },
         {
           "refId": "B",
-          "expr": "spendly_cache_requests_total{result=\"miss\"}",
-          "legendFormat": "Промахи",
+          "expr": "1000 * sum(sum_over_time(spendly:report_seconds:delta10s{source=\"cache\"}[$__range])) / (sum(sum_over_time(spendly:reports:delta10s{source=\"cache\"}[$__range])) > 0) or on () vector(-1)",
+          "legendFormat": "Чтение из Redis",
           "instant": true
         },
         {
           "refId": "C",
-          "expr": "spendly_cache_errors_total",
-          "legendFormat": "Ошибки кеша",
+          "expr": "1000 * sum(sum_over_time(spendly:report_seconds:delta10s{source=\"calculation\"}[$__range])) / (sum(sum_over_time(spendly:reports:delta10s{source=\"calculation\"}[$__range])) > 0) or on () vector(-1)",
+          "legendFormat": "Расчёт отчёта",
           "instant": true
         }
       ],
-      "options": { "graphMode": "none", "textMode": "value_and_name" },
+      "options": { "graphMode": "none", "textMode": "value_and_name", "orientation": "vertical", "justifyMode": "center" },
       "fieldConfig": {
-        "defaults": { "color": { "mode": "palette-classic" } }
+        "defaults": {
+          "color": { "mode": "fixed", "fixedColor": "blue" },
+          "mappings": [{ "type": "value", "options": { "-1": { "text": "—", "color": "#8e949e" } } }],
+          "unit": "ms",
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Из кеша" },
+            "properties": [{ "id": "unit", "value": "percent" }, { "id": "decimals", "value": 1 }]
+          }
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "Запросы аналитики к finance-service",
+      "description": "Circuit Breaker пропускает запросы в состоянии CLOSED, блокирует в OPEN и разрешает один пробный вызов в HALF_OPEN. Повторные попытки и заблокированные вызовы считаются за выбранный период.",
+      "gridPos": { "x": 12, "y": 20, "w": 12, "h": 4 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "spendly_finance_circuit_state or on () vector(-1)",
+          "legendFormat": "Circuit Breaker",
+          "instant": true
+        },
+        {
+          "refId": "B",
+          "expr": "sum(sum_over_time(spendly:finance_retries:delta10s[$__range])) or on () vector(-1)",
+          "legendFormat": "Повторы",
+          "instant": true
+        },
+        {
+          "refId": "C",
+          "expr": "sum(sum_over_time(spendly:finance_rejected:delta10s[$__range])) or on () vector(-1)",
+          "legendFormat": "Отклонено",
+          "instant": true
+        }
+      ],
+      "options": { "graphMode": "none", "textMode": "value_and_name", "orientation": "vertical", "justifyMode": "center" },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [{ "type": "value", "options": { "-1": { "text": "—", "color": "#8e949e" } } }],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [{ "color": "green", "value": null }, { "color": "orange", "value": 1 }]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": { "id": "byName", "options": "Circuit Breaker" },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": { "text": "CLOSED", "color": "green" },
+                      "1": { "text": "OPEN", "color": "red" },
+                      "2": { "text": "HALF_OPEN", "color": "orange" },
+                      "-1": { "text": "—", "color": "#8e949e" }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       }
     }
   ]

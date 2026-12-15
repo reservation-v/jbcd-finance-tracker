@@ -1,6 +1,9 @@
 spring:
   application:
     name: finance-service
+  datasource:
+    hikari:
+      connection-timeout: 2000
   jpa:
     hibernate:
       ddl-auto: validate
@@ -10,6 +13,12 @@ server:
   port: 8080
 
 management:
+  metrics:
+    distribution:
+      expiry:
+        http.server.requests: 10s
+      buffer-length:
+        http.server.requests: 2
   endpoints:
     web:
       exposure:

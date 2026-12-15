@@ -30,7 +30,7 @@ class FinanceClient(
         val transactions = mutableListOf<Transaction>()
         var page = 0
         do {
-            val result = get("/api/transactions?from=$from&to=$to&page=$page&size=100", TransactionPage::class.java)
+            val result = get("/internal/transactions?from=$from&to=$to&page=$page&size=100", TransactionPage::class.java)
             transactions.addAll(result.content)
             page++
         } while (page < result.totalPages)

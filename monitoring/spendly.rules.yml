@@ -1,0 +1,42 @@
+groups:
+  - name: spendly
+    interval: 10s
+    query_offset: 3s
+    rules:
+      # Первое значение новой серии уже включает первый запрос.
+      - record: spendly:api_requests:delta10s
+        expr: |
+          (http_server_requests_seconds_count{uri=~"/api/.*", method!="OPTIONS"}
+            - http_server_requests_seconds_count offset 10s >= 0)
+          or http_server_requests_seconds_count{uri=~"/api/.*", method!="OPTIONS"}
+
+      - record: spendly:api_seconds:delta10s
+        expr: |
+          (http_server_requests_seconds_sum{uri=~"/api/.*", method!="OPTIONS"}
+            - http_server_requests_seconds_sum offset 10s >= 0)
+          or http_server_requests_seconds_sum{uri=~"/api/.*", method!="OPTIONS"}
+
+      - record: spendly:api_seconds:max10s
+        expr: |
+          (spendly:api_seconds:delta10s and (spendly:api_requests:delta10s == 1))
+          or (http_server_requests_seconds_max and (spendly:api_requests:delta10s > 1))
+
+      - record: spendly:reports:delta10s
+        expr: |
+          (spendly_report_duration_seconds_count - spendly_report_duration_seconds_count offset 10s >= 0)
+          or spendly_report_duration_seconds_count
+
+      - record: spendly:report_seconds:delta10s
+        expr: |
+          (spendly_report_duration_seconds_sum - spendly_report_duration_seconds_sum offset 10s >= 0)
+          or spendly_report_duration_seconds_sum
+
+      - record: spendly:finance_retries:delta10s
+        expr: |
+          (spendly_finance_retries_total - spendly_finance_retries_total offset 10s >= 0)
+          or spendly_finance_retries_total
+
+      - record: spendly:finance_rejected:delta10s
+        expr: |
+          (spendly_finance_rejected_total - spendly_finance_rejected_total offset 10s >= 0)
+          or spendly_finance_rejected_total
